@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>A Gift For You</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400;1,600&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0408;
+  --gold:#c9973a;
+  --gold-pale:#e8c87a;
+  --gold-dim:rgba(201,151,58,.35);
+  --cream:#f5efe4;
+  --muted:rgba(245,239,228,.45);
+  --faint:rgba(245,239,228,.06);
+}
+html,body{background:var(--bg);min-height:100vh;font-family:'Inter',sans-serif;color:var(--cream);overflow-x:hidden}
+
+.screen{display:none;min-height:100vh;flex-direction:column;align-items:center;justify-content:center;padding:32px 24px;position:relative}
+.screen.on{display:flex}
+.screen.scroll{justify-content:flex-start;padding-top:80px;overflow-y:auto}
+
+@keyframes up{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
+.rise{animation:up .65s cubic-bezier(.22,1,.36,1) both}
+.rise.d1{animation-delay:.1s}.rise.d2{animation-delay:.22s}.rise.d3{animation-delay:.34s}.rise.d4{animation-delay:.46s}
+
+#back{position:fixed;top:18px;left:18px;z-index:99;display:none;align-items:center;gap:6px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);background:transparent;border:none;cursor:pointer;transition:color .2s}
+#back.on{display:flex}
+#back:hover{color:var(--cream)}
+#back svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2}
+
+.line{width:40px;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);margin:0 auto}
+.eyebrow{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
+
+/* ════════════════════════
+   PETAL BURST OVERLAY
+════════════════════════ */
+#petal-overlay{
+  position:fixed;inset:0;z-index:200;
+  pointer-events:none;
+  overflow:hidden;
+  opacity:0;
+  transition:opacity .3s;
+}
+#petal-overlay.active{opacity:1}
+.petal{
+  position:absolute;
+  pointer-events:none;
+  will-change:transform,opacity;
+  font-size:22px;
+  animation:petalFly linear forwards;
+  transform-origin:center;
+}
+@keyframes petalFly{
+  0%  {transform:translate(0,0) rotate(0deg) scale(0.3);opacity:0}
+  12% {opacity:1}
+  80% {opacity:.85}
+  100%{transform:translate(var(--tx),var(--ty)) rotate(var(--tr)) scale(var(--ts));opacity:0}
+}
+
+/* ════════════════════════
+   ENVELOPE SCREEN
+════════════════════════ */
+#screen-envelope{background:radial-gradient(ellipse 80% 70% at 50% 60%,#1e0510 0%,var(--bg) 100%)}
+
+/* Ambient floating petals on envelope screen */
+.amb-petal{
+  position:absolute;pointer-events:none;font-size:16px;
+  animation:ambFloat linear infinite;opacity:0;
+}
+@keyframes ambFloat{
+  0%  {transform:translateY(105vh) rotate(0deg);opacity:0}
+  8%  {opacity:.5}
+  90% {opacity:.3}
+  100%{transform:translateY(-8vh) rotate(360deg);opacity:0}
+}
+
+.env-outer{cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:24px}
+.env-label{
+  font-family:'Playfair Display',serif;
+  font-style:italic;font-size:16px;
+  color:rgba(232,200,122,.6);
+  letter-spacing:.06em;
+  animation:breathLabel 3s ease-in-out infinite;
+}
+@keyframes breathLabel{0%,100%{opacity:.5;transform:translateY(0)}50%{opacity:.9;transform:translateY(-3px)}}
+
+/* title above envelope */
+.env-title{
+  font-family:'Playfair Display',serif;
+  font-size:clamp(28px,8vw,40px);
+  font-weight:400;
+  color:var(--cream);
+  text-align:center;
+  line-height:1.2;
+  letter-spacing:.03em;
+}
+.env-title em{
+  font-style:italic;
+  color:var(--gold-pale);
+  display:block;
+  font-size:clamp(36px,10vw,52px);
+  font-weight:700;
+  letter-spacing:.01em;
+}
+.env-title-sub{
+  font-family:'Cormorant Garamond',serif;
+  font-style:italic;
+  font-size:13px;
+  letter-spacing:.18em;
+  color:rgba(201,151,58,.5);
+  text-transform:uppercase;
+  margin-top:6px;
+}
+
+.envelope{width:200px;height:136px;position:relative;filter:drop-shadow(0 8px 32px rgba(201,151,58,.28));transition:filter .3s,transform .3s}
+.env-outer:hover .envelope{filter:drop-shadow(0 10px 40px rgba(201,151,58,.45));transform:translateY(-3px) scale(1.02)}
+.env-body{position:absolute;inset:0;background:linear-gradient(160deg,#d4c49a,#b8a06e);border-radius:3px}
+.env-flap{position:absolute;top:0;left:0;right:0;height:0;border-left:100px solid transparent;border-right:100px solid transparent;border-top:68px solid #c4af7c}
+.env-bottom{position:absolute;bottom:0;left:0;right:0;height:0;border-left:100px solid transparent;border-right:100px solid transparent;border-bottom:68px solid #caba86}
+.env-left{position:absolute;top:0;bottom:0;left:0;width:0;border-top:68px solid transparent;border-bottom:68px solid transparent;border-left:100px solid #bfae78}
+.env-right{position:absolute;top:0;bottom:0;right:0;width:0;border-top:68px solid transparent;border-bottom:68px solid transparent;border-right:100px solid #bfae78}
+.seal{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:5;width:46px;height:46px;background:radial-gradient(circle at 38% 36%,#b83830,#6b0e0e);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;box-shadow:0 0 0 2px rgba(201,151,58,.4);animation:sealPulse 2.8s ease-in-out infinite}
+@keyframes sealPulse{0%,100%{box-shadow:0 0 0 2px rgba(201,151,58,.4),0 0 14px rgba(201,151,58,.15)}50%{box-shadow:0 0 0 3px rgba(201,151,58,.65),0 0 26px rgba(201,151,58,.35)}}
+.tap-hint{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:14px;color:rgba(201,151,58,.55);animation:blink 2.2s ease-in-out infinite;letter-spacing:.05em}
+@keyframes blink{0%,100%{opacity:.4}50%{opacity:1}}
+
+/* ════════════════════════
+   BIRTHDAY SCREEN
+════════════════════════ */
+#screen-birthday{gap:28px}
+.big-title{font-family:'Playfair Display',serif;font-size:clamp(46px,13vw,64px);font-weight:400;line-height:1.05;color:var(--cream);text-align:center;letter-spacing:.01em}
+.big-title em{font-style:italic;color:var(--gold-pale);font-weight:700}
+.polaroids{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;width:100%;max-width:300px}
+.pol{background:#f9f4ea;padding:7px 7px 24px;box-shadow:0 4px 18px rgba(0,0,0,.55);border-radius:2px}
+.pol:nth-child(1){transform:rotate(-2.5deg)}.pol:nth-child(2){transform:rotate(2deg) translateY(5px)}.pol:nth-child(3){transform:rotate(1.5deg) translateY(-3px)}.pol:nth-child(4){transform:rotate(-1.8deg)}
+.pol-img{width:100%;aspect-ratio:1;background:#ede4d4;overflow:hidden}
+.pol-img img{width:100%;height:100%;object-fit:cover;display:block}
+.pol-cap{text-align:center;margin-top:4px;font-family:'Cormorant Garamond',serif;font-style:italic;font-size:9px;color:#9a8a70}
+.cta{font-family:'Inter',sans-serif;font-size:11px;font-weight:500;letter-spacing:.18em;text-transform:uppercase;color:var(--bg);background:var(--gold);border:none;border-radius:40px;padding:14px 38px;cursor:pointer;box-shadow:0 4px 20px rgba(201,151,58,.35);transition:all .25s}
+.cta:hover{background:var(--gold-pale);transform:translateY(-2px);box-shadow:0 6px 28px rgba(201,151,58,.45)}
+.cta:active{transform:translateY(0)}
+
+/* ════════════════════════
+   MENU
+════════════════════════ */
+#screen-menu{gap:32px}
+.menu-title{font-family:'Playfair Display',serif;font-size:30px;font-weight:400;color:var(--cream);text-align:center}
+.menu-title em{font-style:italic;color:var(--gold-pale)}
+.menu-list{display:flex;flex-direction:column;gap:10px;width:100%;max-width:320px}
+.menu-item{display:flex;align-items:center;gap:16px;padding:16px 20px;background:var(--faint);border:1px solid var(--gold-dim);border-radius:12px;cursor:pointer;transition:all .25s}
+.menu-item:hover{background:rgba(201,151,58,.1);border-color:rgba(201,151,58,.5);transform:translateX(5px)}
+.menu-num{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:300;font-style:italic;color:var(--gold);min-width:28px;line-height:1}
+.menu-text{flex:1}
+.menu-text strong{display:block;font-family:'Cormorant Garamond',serif;font-size:17px;font-weight:400;color:var(--cream);letter-spacing:.02em}
+.menu-text span{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-top:2px;display:block}
+.menu-arrow{color:var(--gold-dim);font-size:18px}
+
+/* ════════════════════════
+   GALLERY
+════════════════════════ */
+#screen-gallery{align-items:center;padding-bottom:60px}
+.section-head{text-align:center;margin-bottom:20px}
+.section-head .eyebrow{margin-bottom:6px}
+.section-head h2{font-family:'Playfair Display',serif;font-size:26px;font-weight:400;color:var(--cream)}
+.section-head h2 em{font-style:italic;color:var(--gold-pale)}
+.photo-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;width:100%;max-width:360px}
+.photo-cell{aspect-ratio:1;overflow:hidden;border-radius:6px;background:#1a0d10;position:relative}
+.photo-cell img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s ease}
+.photo-cell:hover img{transform:scale(1.05)}
+.photo-label{position:absolute;bottom:0;left:0;right:0;padding:20px 10px 8px;background:linear-gradient(transparent,rgba(0,0,0,.55));font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:rgba(245,239,228,.7);text-align:center;opacity:0;transition:opacity .3s}
+.photo-cell:hover .photo-label{opacity:1}
+
+/* ════════════════════════
+   LETTER
+════════════════════════ */
+#screen-letter{align-items:center;padding-bottom:60px}
+.letter-wrap{width:100%;max-width:340px}
+.letter-photo{width:100%;aspect-ratio:4/3;overflow:hidden;border-radius:6px 6px 0 0;background:#1a0d10}
+.letter-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.letter-placeholder{width:100%;height:100%;display:none;align-items:center;justify-content:center;font-size:40px}
+.letter-body{background:#fdf7ee;padding:24px 22px 28px;border-radius:0 0 6px 6px;color:#3a2010}
+.letter-greeting{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:20px;color:#6b3a10;margin-bottom:14px}
+.letter-text{font-family:'Cormorant Garamond',serif;font-size:15px;line-height:1.85;color:#4a2a10;margin-bottom:12px}
+.letter-sign{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:16px;color:#7a4010;text-align:right;margin-top:16px}
+
+/* ════════════════════════
+   PLAYLIST
+════════════════════════ */
+#screen-playlist{align-items:center;padding-bottom:60px;gap:24px}
+.yt-card{width:100%;max-width:360px;border-radius:10px;overflow:hidden;border:1px solid var(--gold-dim);background:#130008}
+.yt-card iframe{width:100%;aspect-ratio:16/9;display:block;border:none}
+.yt-info{padding:14px 16px 16px}
+.yt-info p{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:15px;color:var(--gold-pale);margin-bottom:3px}
+.yt-info span{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.pl-quote{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:15px;color:var(--muted);text-align:center;padding:0 28px;line-height:1.7;max-width:340px}
+
+/* ════════════════════════
+   GIFT
+════════════════════════ */
+#screen-gift{gap:28px;padding-bottom:60px}
+.gift-trigger{cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:10px;transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+.gift-trigger:hover{transform:scale(1.07) rotate(-2deg)}
+.gift-icon{font-size:88px;line-height:1}
+.gift-hint{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:14px;color:var(--muted)}
+.gift-card{display:none;width:100%;max-width:340px;background:var(--faint);border:1px solid var(--gold-dim);border-radius:16px;padding:28px 24px;text-align:center;animation:up .5s cubic-bezier(.34,1.56,.64,1) both}
+.gift-card.on{display:block}
+.gift-star{font-size:44px;margin-bottom:14px}
+.gift-card h3{font-family:'Playfair Display',serif;font-size:24px;font-weight:400;font-style:italic;color:var(--gold-pale);margin-bottom:12px}
+.gift-card p{font-family:'Cormorant Garamond',serif;font-size:16px;line-height:1.8;color:rgba(245,239,228,.8);margin-bottom:20px}
+.gift-emojis{font-size:22px;letter-spacing:6px;margin-bottom:22px}
+.replay-btn{font-size:11px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;color:var(--bg);background:var(--gold);border:none;border-radius:40px;padding:12px 28px;cursor:pointer;transition:all .25s}
+.replay-btn:hover{background:var(--gold-pale)}
+
+/* ── confetti pieces ── */
+.c-bit{position:fixed;pointer-events:none;z-index:999;animation:cFall linear forwards}
+@keyframes cFall{0%{transform:translateY(-10px) rotate(0) scale(1);opacity:1}100%{transform:translateY(110vh) rotate(700deg) scale(.6);opacity:0}}
+
+/* ── falling flower pieces ── */
+.f-bit{position:fixed;pointer-events:none;z-index:998;font-size:20px;animation:fDrift linear forwards}
+@keyframes fDrift{
+  0%  {transform:translateY(-20px) rotate(0deg) translateX(0);opacity:0}
+  8%  {opacity:1}
+  50% {transform:translateY(50vh) rotate(180deg) translateX(var(--sway))}
+  100%{transform:translateY(110vh) rotate(360deg) translateX(0);opacity:0}
+}
+
+/* ambient stars */
+.star{position:fixed;pointer-events:none;z-index:0;border-radius:50%;animation:twinkle ease-in-out infinite;background:var(--gold);opacity:0}
+@keyframes twinkle{0%,100%{opacity:0;transform:scale(.6)}50%{opacity:.28;transform:scale(1)}}
+</style>
+</head>
+<body>
+
+<!-- petal burst overlay -->
+<div id="petal-overlay"></div>
+
+<button id="back" onclick="goBack()">
+  <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+  Back
+</button>
+
+<!-- ══ 1. ENVELOPE ══ -->
+<section class="screen on" id="screen-envelope">
+  <div class="env-outer rise" id="envOuter" onclick="openEnvelope()">
+    <div style="text-align:center;margin-bottom:4px">
+      <p class="env-title">for <em>You</em>
+        <span class="env-title-sub">a birthday gift</span>
+      </p>
+    </div>
+    <div class="envelope">
+      <div class="env-body"></div>
+      <div class="env-flap"></div>
+      <div class="env-bottom"></div>
+      <div class="env-left"></div>
+      <div class="env-right"></div>
+      <div class="seal">💌</div>
+    </div>
+    <p class="tap-hint">tap to open</p>
+  </div>
+</section>
+
+<!-- ══ 2. BIRTHDAY ══ -->
+<section class="screen" id="screen-birthday">
+  <p class="eyebrow rise">a gift just for you</p>
+  <h1 class="big-title rise d1">Happy<br><em>Birthday</em></h1>
+  <div class="line rise d2"></div>
+  <div class="polaroids rise d2">
+    <div class="pol"><div class="pol-img"><img src="foto1.jpg" alt=""></div><p class="pol-cap">memories</p></div>
+    <div class="pol"><div class="pol-img"><img src="foto2.jpg" alt=""></div><p class="pol-cap">sparkle</p></div>
+    <div class="pol"><div class="pol-img"><img src="foto3.jpg" alt=""></div><p class="pol-cap">celebrate</p></div>
+    <div class="pol"><div class="pol-img"><img src="foto4.jpg" alt=""></div><p class="pol-cap">love</p></div>
+  </div>
+  <button class="cta rise d3" onclick="nav('screen-menu')">Open your gifts</button>
+</section>
+
+<!-- ══ 3. MENU ══ -->
+<section class="screen" id="screen-menu">
+  <div style="text-align:center" class="rise">
+    <p class="eyebrow" style="margin-bottom:8px">your birthday package</p>
+    <h2 class="menu-title">Choose a <em>Gift</em></h2>
+  </div>
+  <div class="line rise d1"></div>
+  <div class="menu-list">
+    <div class="menu-item rise d1" onclick="nav('screen-gallery')">
+      <span class="menu-num">i</span>
+      <div class="menu-text"><strong>Journey</strong><span>Gallery</span></div>
+      <span class="menu-arrow">›</span>
+    </div>
+    <div class="menu-item rise d2" onclick="nav('screen-letter')">
+      <span class="menu-num">ii</span>
+      <div class="menu-text"><strong>Letter</strong><span>Moment</span></div>
+      <span class="menu-arrow">›</span>
+    </div>
+    <div class="menu-item rise d3" onclick="nav('screen-playlist')">
+      <span class="menu-num">iii</span>
+      <div class="menu-text"><strong>Playlist</strong><span>Song for you</span></div>
+      <span class="menu-arrow">›</span>
+    </div>
+    <div class="menu-item rise d4" onclick="nav('screen-gift')">
+      <span class="menu-num">iv</span>
+      <div class="menu-text"><strong>Gift</strong><span>Surprise</span></div>
+      <span class="menu-arrow">›</span>
+    </div>
+  </div>
+</section>
+
+<!-- ══ 4. GALLERY ══ -->
+<section class="screen scroll" id="screen-gallery">
+  <div class="section-head rise">
+    <p class="eyebrow">our journey</p>
+    <h2><em>Moments</em> in Time</h2>
+  </div>
+  <div class="line rise d1" style="margin-bottom:20px"></div>
+  <div class="photo-grid rise d1">
+    <div class="photo-cell"><img src="foto5.jpg" alt=""><span class="photo-label">Chapter One</span></div>
+    <div class="photo-cell"><img src="foto6.jpg" alt=""></div>
+    <div class="photo-cell"><img src="foto7.jpg" alt=""></div>
+    <div class="photo-cell"><img src="foto8.jpg" alt=""></div>
+    <div class="photo-cell"><img src="foto9.jpg" alt=""></div>
+    <div class="photo-cell"><img src="foto10.jpg" alt=""><span class="photo-label">Forever &amp; Always</span></div>
+  </div>
+</section>
+
+<!-- ══ 5. LETTER ══ -->
+<section class="screen scroll" id="screen-letter">
+  <div class="section-head rise">
+    <p class="eyebrow">a note for you</p>
+    <h2><em>From</em> the Heart</h2>
+  </div>
+  <div class="line rise d1" style="margin-bottom:20px"></div>
+  <div class="letter-wrap rise d2">
+    <div class="letter-photo">
+      <img src="foto11.jpg" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+      <div class="letter-placeholder">🌹</div>
+    </div>
+    <div class="letter-body">
+      <p class="letter-greeting">Dear You,</p>
+      <p class="letter-text">On this beautiful day, I want you to know how incredibly special you are. Every moment with you is a gift — your laugh, your light, your warmth. The world is brighter because you exist in it.</p>
+      <p class="letter-text">May this year bring you everything your heart desires. May you be surrounded by love, laughter, and all the beautiful things you deserve. Here's to another year of your amazing journey.</p>
+      <div style="width:32px;height:1px;background:linear-gradient(90deg,#c9a84c,#e8c87a);margin:14px 0 14px auto"></div>
+      <p class="letter-sign">With all my love,<br><span style="font-size:20px">Your Someone Special 💛</span></p>
+    </div>
+  </div>
+</section>
+
+<!-- ══ 6. PLAYLIST ══ -->
+<section class="screen scroll" id="screen-playlist">
+  <div class="section-head rise">
+    <p class="eyebrow">soundtrack</p>
+    <h2><em>A Song</em> for You</h2>
+  </div>
+  <div class="line rise d1" style="margin-bottom:4px"></div>
+  <div class="yt-card rise d2">
+    <iframe src="https://www.youtube.com/embed/ulOb9gIGGd0?si=W476LQeGvyYR24QH&amp;controls=0&amp;start=23" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+    <div class="yt-info">
+      <p>A special melody, just for you ♪</p>
+      <span>tap play to listen</span>
+    </div>
+  </div>
+  <p class="pl-quote rise d3">"Music gives a soul to the universe, wings to the mind, flight to the imagination."</p>
+</section>
+
+<!-- ══ 7. GIFT ══ -->
+<section class="screen" id="screen-gift">
+  <div class="section-head rise">
+    <p class="eyebrow">the final surprise</p>
+    <h2 style="font-family:'Playfair Display',serif;font-size:26px;font-weight:400;color:var(--cream)">Your <em style="font-style:italic;color:var(--gold-pale)">Gift</em></h2>
+  </div>
+  <div class="line rise d1"></div>
+  <div class="gift-trigger rise d2" id="giftTrigger" onclick="openGift()">
+    <div class="gift-icon">🎁</div>
+    <p class="gift-hint">tap to unwrap</p>
+  </div>
+  <div class="gift-card" id="giftCard">
+    <div class="gift-star">🌟</div>
+    <h3>You Are Loved</h3>
+    <p>The greatest gift I can give you is this: my love, my time, and a promise to always be by your side. No box can hold it, no ribbon can tie it. It's simply… you have my heart.</p>
+    <div class="gift-emojis">💛✨🌹✨💛</div>
+    <button class="replay-btn" onclick="bigFinale();replay()">🎉 Replay from start</button>
+  </div>
+</section>
+
+<script>
+/* ── nav ── */
+const hist=[];let cur='screen-envelope';
+function nav(id){
+  hist.push(cur);
+  document.getElementById(cur).classList.remove('on');
+  const next=document.getElementById(id);
+  next.classList.add('on');
+  next.querySelectorAll('.rise').forEach(el=>{el.style.animation='none';el.offsetHeight;el.style.animation=''});
+  cur=id;updateBack();window.scrollTo(0,0);
+}
+function goBack(){
+  if(!hist.length)return;
+  document.getElementById(cur).classList.remove('on');
+  const prev=hist.pop();
+  document.getElementById(prev).classList.add('on');
+  cur=prev;updateBack();window.scrollTo(0,0);
+}
+function updateBack(){
+  const no=['screen-envelope','screen-birthday','screen-menu'];
+  document.getElementById('back').classList.toggle('on',!no.includes(cur));
+}
+
+/* ════════════════════════════
+   ENVELOPE OPEN — PETAL BURST
+════════════════════════════ */
+const PETALS=['🌸','🌺','🌼','🌷','✿','❀','🌹','💐','🏵️'];
+const PETAL_COLORS=['#ffb7c5','#ff8fa3','#ffd6e0','#ffcba4','#ffe082','#f9a8d4','#fca5a5','#d8b4fe'];
+
+function openEnvelope(){
+  // Disable further clicks
+  document.getElementById('envOuter').onclick=null;
+  document.getElementById('envOuter').style.pointerEvents='none';
+  burstPetals(()=>nav('screen-birthday'));
+}
+
+function burstPetals(callback){
+  const overlay=document.getElementById('petal-overlay');
+  overlay.innerHTML='';
+  overlay.classList.add('active');
+
+  const cx=window.innerWidth/2, cy=window.innerHeight/2;
+  const count=70;
+
+  for(let i=0;i<count;i++){
+    const el=document.createElement('div');
+    el.className='petal';
+
+    // random destination from center
+    const angle=Math.random()*Math.PI*2;
+    const dist=180+Math.random()*Math.max(window.innerWidth,window.innerHeight)*0.7;
+    const tx=Math.cos(angle)*dist;
+    const ty=Math.sin(angle)*dist;
+    const tr=(Math.random()-0.5)*720+'deg';
+    const ts=0.5+Math.random()*1.4;
+    const dur=0.6+Math.random()*0.8;
+    const delay=Math.random()*0.25;
+
+    // use either emoji or SVG circle petal
+    const useEmoji=Math.random()>0.45;
+    if(useEmoji){
+      el.textContent=PETALS[~~(Math.random()*PETALS.length)];
+      el.style.fontSize=(16+Math.random()*18)+'px';
+    } else {
+      // SVG petal shape
+      const color=PETAL_COLORS[~~(Math.random()*PETAL_COLORS.length)];
+      const w=10+Math.random()*14, h=w*1.6;
+      el.innerHTML=`<svg width="${w}" height="${h}" viewBox="0 0 10 16"><ellipse cx="5" cy="8" rx="5" ry="8" fill="${color}" opacity="0.85"/></svg>`;
+    }
+
+    el.style.cssText+=`
+      left:${cx}px;top:${cy}px;
+      --tx:${tx}px;--ty:${ty}px;--tr:${tr};--ts:${ts};
+      animation-duration:${dur}s;
+      animation-delay:${delay}s;
+    `;
+    overlay.appendChild(el);
+  }
+
+  // After burst settles, navigate
+  setTimeout(()=>{
+    overlay.classList.remove('active');
+    overlay.innerHTML='';
+    if(callback) callback();
+  },1100);
+}
+
+/* ════════════════════════════
+   GIFT — BIG FINALE
+   confetti + falling flowers
+════════════════════════════ */
+function openGift(){
+  document.getElementById('giftTrigger').style.display='none';
+  document.getElementById('giftCard').classList.add('on');
+  bigFinale();
+}
+
+function bigFinale(){
+  launchConfetti();
+  launchFlowers();
+}
+
+function launchConfetti(){
+  const colors=['#c9973a','#e8c87a','#ff6b6b','#ff9f43','#ffd700','#fd79a8','#a29bfe','#74b9ff'];
+  for(let i=0;i<70;i++){
+    const el=document.createElement('div');
+    el.className='c-bit';
+    const s=5+Math.random()*8;
+    el.style.cssText=`
+      left:${Math.random()*100}vw;
+      width:${s}px;height:${s}px;
+      background:${colors[~~(Math.random()*colors.length)]};
+      border-radius:${Math.random()>.5?'50%':'2px'};
+      animation-duration:${1.6+Math.random()*2}s;
+      animation-delay:${Math.random()*.7}s;
+    `;
+    document.body.appendChild(el);
+    setTimeout(()=>el.remove(),4000);
+  }
+}
+
+function launchFlowers(){
+  const blooms=['🌸','🌺','🌼','🌷','🌹','✨','💛','🌟'];
+  for(let i=0;i<40;i++){
+    const el=document.createElement('div');
+    el.className='f-bit';
+    el.textContent=blooms[~~(Math.random()*blooms.length)];
+    const sway=(-60+Math.random()*120)+'px';
+    el.style.cssText=`
+      left:${Math.random()*100}vw;
+      top:-30px;
+      font-size:${14+Math.random()*18}px;
+      --sway:${sway};
+      animation-duration:${2.2+Math.random()*2.5}s;
+      animation-delay:${Math.random()*.9}s;
+    `;
+    document.body.appendChild(el);
+    setTimeout(()=>el.remove(),6000);
+  }
+}
+
+function replay(){
+  document.getElementById('giftTrigger').style.display='';
+  document.getElementById('giftCard').classList.remove('on');
+  // Re-enable envelope click
+  document.getElementById('envOuter').onclick=openEnvelope;
+  document.getElementById('envOuter').style.pointerEvents='';
+  nav('screen-envelope');
+}
+
+/* ── ambient background petals on envelope screen ── */
+(function(){
+  const screen=document.getElementById('screen-envelope');
+  const pts=['🌸','🌺','🌼','✿','🌷'];
+  for(let i=0;i<12;i++){
+    const el=document.createElement('div');
+    el.className='amb-petal';
+    el.textContent=pts[~~(Math.random()*pts.length)];
+    el.style.cssText=`
+      left:${Math.random()*100}%;
+      font-size:${10+Math.random()*12}px;
+      opacity:0;
+      animation-duration:${10+Math.random()*10}s;
+      animation-delay:${Math.random()*12}s;
+    `;
+    screen.appendChild(el);
+  }
+})();
+
+/* ── ambient stars ── */
+for(let i=0;i<20;i++){
+  const el=document.createElement('div');
+  el.className='star';
+  const s=1.5+Math.random()*2.5;
+  el.style.cssText=`width:${s}px;height:${s}px;top:${Math.random()*100}vh;left:${Math.random()*100}vw;animation-duration:${2.5+Math.random()*4}s;animation-delay:${Math.random()*5}s;`;
+  document.body.appendChild(el);
+}
+</script>
+</body>
+</html>
